@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useLanguage } from '@/context/LanguageContext';
 import { DATABASE_STATS } from '@/data/bangladeshMedicines';
@@ -17,7 +17,8 @@ import {
   Building2,
   Calculator,
   Database,
-  BarChart3
+  BarChart3,
+  Download
 } from 'lucide-react';
 
 interface NavbarProps {
@@ -33,6 +34,21 @@ export const Navbar: React.FC<NavbarProps> = ({
 }) => {
   const { locale, toggleLocale, t } = useLanguage();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [canInstallPwa, setCanInstallPwa] = useState(false);
+
+  useEffect(() => {
+    const onInstallable = (e: Event) => {
+      const detail = (e as CustomEvent<boolean>).detail;
+      setCanInstallPwa(Boolean(detail));
+    };
+    window.addEventListener('medicompare:pwa-installable', onInstallable);
+    return () => window.removeEventListener('medicompare:pwa-installable', onInstallable);
+  }, []);
+
+  const handleInstallApp = () => {
+    setMobileMenuOpen(false);
+    window.dispatchEvent(new Event('medicompare:trigger-install'));
+  };
 
   const handleNavClick = (sectionId: string) => {
     setMobileMenuOpen(false);
@@ -152,6 +168,18 @@ export const Navbar: React.FC<NavbarProps> = ({
             </span>
           </button>
 
+          {/* On-demand Install App button (shown only when browser supports PWA install) */}
+          {canInstallPwa && (
+            <button
+              onClick={handleInstallApp}
+              className="hidden md:inline-flex items-center space-x-1.5 rounded-xl border border-brand-teal/30 bg-teal-50/80 px-3 py-2 text-xs font-semibold text-brand-teal hover:bg-brand-teal hover:text-white transition-all active:scale-95"
+              title={locale === 'bn' ? 'অ্যাপ ইনস্টল করুন' : 'Install MediCompare BD App'}
+            >
+              <Download className="h-3.5 w-3.5" />
+              <span>{locale === 'bn' ? 'অ্যাপ ইনস্টল' : 'Install App'}</span>
+            </button>
+          )}
+
           {/* OCR Upload Button */}
           <button
             onClick={onOpenOcr}
@@ -229,7 +257,16 @@ export const Navbar: React.FC<NavbarProps> = ({
               <span>{t.nav.about}</span>
             </button>
 
-            <div className="pt-2">
+            <div className="pt-2 space-y-2">
+              {canInstallPwa && (
+                <button
+                  onClick={handleInstallApp}
+                  className="flex w-full items-center justify-center space-x-2 rounded-xl border border-brand-teal/40 bg-teal-50 py-2.5 text-sm font-semibold text-brand-teal active:scale-95"
+                >
+                  <Download className="h-4 w-4" />
+                  <span>{locale === 'bn' ? 'অ্যাপ ইনস্টল করুন' : 'Install App'}</span>
+                </button>
+              )}
               <button
                 onClick={() => {
                   setMobileMenuOpen(false);
